@@ -1,32 +1,58 @@
-# Prerequisites
-*.d
+# Arduino / ESP32 builds
+*.elf
+*.bin
+*.hex
+*.eep
+*.map
 
-# Compiled Object files
+# Compiled object files
 *.slo
 *.lo
 *.o
 *.obj
 
-# Precompiled Headers
+# Precompiled headers
 *.gch
 *.pch
 
-# Compiled Dynamic libraries
+# Dynamic and static libraries
 *.so
 *.dylib
 *.dll
-
-# Fortran module files
-*.mod
-*.smod
-
-# Compiled Static libraries
+*.lib
+*.a
 *.lai
 *.la
-*.a
-*.lib
 
 # Executables
 *.exe
 *.out
 *.app
+
+# Visual Studio / Visual Micro
+.vs/
+.vscode/
+.vmicro/
+*.user
+*.sdf
+*.opensdf
+*.ipch
+*.suo
+Debug/
+Release/
+x64/
+x86/
+*.log
+
+# PlatformIO
+.pio/
+
+# Build results
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Tt]emp/
+
+# System files
+.DS_Store
+Thumbs.db
