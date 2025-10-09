@@ -1,13 +1,14 @@
 #include <Arduino.h>
-#include "servo.h"            // твой модуль сервопривода (предполагается, что он есть)
-#include "led_control.h"      // твой led модуль
+#include "servo.h"
+#include "led_control.h"
 #include "ultrasonic.h"
 #include "map_logic.h"
 #include "bluetooth_control.h"
 #include "button_control.h"
 
-// Пины (настроить под твой ESP32/плату)
-#define SERVO_SCAN_PIN 15
+// Пины
+#define SERVO_SCAN_PIN 15      // Серво для сканирования
+#define SERVO_ROTATE_PIN 13    // Серво для поворота корпуса
 #define TRIG_PIN 4
 #define ECHO_PIN 5
 #define BT_RX_PIN 16
@@ -15,86 +16,114 @@
 #define BUTTON_PIN 0
 #define LED_PIN 2
 
-// В этом примере мы управляем только сканирующим серво через ваш servo API.
-// Если у вас есть второй серво для поворота корпуса — реализуйте rotateFunction,
-// в котором вы проинициализируете другой серво и поворачиваете его (или используйте другой способ).
+// Второй серво для поворота корпуса
+Servo rotateServo;
+
+// Callback для поворота корпуса
 void rotateFunction(int angle) {
-  // Преобразуем angle (0..179) в значение для сервопривода корпуса; можно ограничить диапазон
-  int safeAngle = map(angle, 0, 179, 30, 150);
-  // Если вы хотите использовать отдельный серво для корпуса, инициализируйте его где-нибудь в setup
-  // и используйте setServoAngle(safeAngle) для него (если ваша servo библиотека поддерживает два серво —
-  // в противном случае создайте другой API).
-  setServoAngle(safeAngle); // ВНИМАНИЕ: это управляет текущим "активным" серво в вашей реализации.
+  int safeAngle = constrain(angle, 30, 150);
+  rotateServo.write(safeAngle);
   delay(300);
-  setServoAngle(90);
+  rotateServo.write(90);  // Возврат в центр
 }
 
 void setup() {
   Serial.begin(115200);
   delay(200);
+  
   btSend("System booting...");
-
-  // init modules
+  
+  // Инициализация модулей
   bluetoothInit(BT_RX_PIN, BT_TX_PIN, 9600);
   buttonInit(BUTTON_PIN);
   ledInit(LED_PIN);
-
-  // Серво: инициализируйте сканирующий серво (ваша реализация servoInit)
+  
+  // Серво для сканирования (через твой servo.h)
   servoInit(SERVO_SCAN_PIN);
-
-  // ultrasonic + map
+  
+  // Серво для поворота корпуса (отдельно)
+  rotateServo.attach(SERVO_ROTATE_PIN);
+  rotateServo.write(90);  // Начальная позиция
+  
+  // Инициализация карты (НЕ инициализирует серво)
   mapInit(SERVO_SCAN_PIN, TRIG_PIN, ECHO_PIN);
   setRotateCallback(rotateFunction);
-
-  // Попробуем загрузить карту из памяти (если есть)
+  
+  // Попытка загрузить карту из памяти
   if (loadBaseMap()) {
     btSend("Loaded base map from memory.");
+    ledBlink(2);  // 2 мигания = карта загружена
   } else {
-    btSend("No saved base map. Use BT command 'create' to build it.");
+    btSend("No saved map. Use 'create' command.");
+    ledBlink(1);  // 1 мигание = нет карты
   }
-
-  btSend("Ready. Commands: create, scan, sendmap, clearmap, stop, start.");
+  
+  btSend("Ready. Commands: create, scan, sendmap, clearmap, save, help");
 }
 
-bool running = true;
-
 void loop() {
-  // Обработка кнопки — переключаем running
+  // 1. Обработка кнопки - запуск сканирования
   if (buttonWasPressed()) {
-    running = !running;
-    btSend(String("running: ") + (running ? "1" : "0"));
+    ledSet(true);
+    btSend("Button pressed - scanning...");
+    createBaseMap();
+    btSend("Scan complete!");
+    ledSet(false);
   }
-
-  // проверить команды BT
+  
+  // 2. Обработка Bluetooth команд
   if (btAvailable()) {
     String cmd = btReadLine();
     cmd.trim();
-    if (cmd == "create") {
+    cmd.toLowerCase();  // Регистронезависимость
+    
+    if (cmd == "create" || cmd == "scan") {
+      ledSet(true);
+      btSend("Creating base map...");
       createBaseMap();
+      btSend("Base map created!");
+      ledSet(false);
+      
     } else if (cmd == "sendmap") {
+      btSend("Sending map data...");
       sendBaseMapSummary(10);
+      btSend("Map sent!");
+      
     } else if (cmd == "clearmap") {
       clearBaseMap();
-    } else if (cmd == "scan") {
-      scanAndCompare();
-    } else if (cmd == "start") {
-      running = true;
-    } else if (cmd == "stop") {
-      running = false;
+      btSend("Map cleared!");
+      
     } else if (cmd == "save") {
-      saveBaseMap();
+      if (saveBaseMap()) {
+        btSend("Map saved to memory!");
+      } else {
+        btSend("Save failed!");
+      }
+      
+    } else if (cmd == "compare") {
+      if (isBaseMapCreated()) {
+        ledSet(true);
+        btSend("Comparing with base map...");
+        bool found = scanAndCompare();
+        btSend(found ? "Changes detected!" : "No changes.");
+        ledSet(false);
+      } else {
+        btSend("Error: No base map! Use 'create' first.");
+      }
+      
+    } else if (cmd == "help") {
+      btSend("Commands:");
+      btSend("  create/scan - Create base map");
+      btSend("  compare - Scan and compare");
+      btSend("  sendmap - Send map data");
+      btSend("  save - Save map to memory");
+      btSend("  clearmap - Clear map");
+      
+    } else {
+      btSend("Unknown command. Type 'help'");
     }
   }
-
-  // основной рабочий режим
-  if (running && isBaseMapCreated()) {
-    bool found = scanAndCompare();
-    if (!found) {
-      // ничего не найдено — можно добавить поведение (патруль, пауза)
-      delay(200);
-    }
-  } else {
-    delay(200);
-  }
+  
+  // Небольшая задержка для стабильности
+  delay(50);
 }
-
