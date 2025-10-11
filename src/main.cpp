@@ -1,6 +1,7 @@
 #include <Arduino.h>
-#include "servo.h"
-#include "led_control.h"
+#include <ESP32Servo.h>       // ← ДОБАВЛЕНО для второго серво
+#include "servo.h"            
+#include "led_control.h"      
 #include "ultrasonic.h"
 #include "map_logic.h"
 #include "bluetooth_control.h"
@@ -28,7 +29,7 @@ void rotateFunction(int angle) {
 }
 
 void setup() {
-  Serial.begin(921600);
+  Serial.begin(115200);
   delay(200);
   
   btSend("System booting...");
@@ -36,12 +37,15 @@ void setup() {
   // Инициализация модулей
   bluetoothInit(BT_RX_PIN, BT_TX_PIN, 9600);
   buttonInit(BUTTON_PIN);
-  ledInit(LED_PIN);
+  
+  // LED (простая инициализация встроенного светодиода)
+  pinMode(LED_PIN, OUTPUT);
+  digitalWrite(LED_PIN, LOW);
   
   // Серво для сканирования (через твой servo.h)
   servoInit(SERVO_SCAN_PIN);
   
-  // Серво для поворота корпуса (отдельно)
+  // Серво для поворота корпуса (отдельно через ESP32Servo)
   rotateServo.attach(SERVO_ROTATE_PIN);
   rotateServo.write(90);  // Начальная позиция
   
@@ -52,10 +56,19 @@ void setup() {
   // Попытка загрузить карту из памяти
   if (loadBaseMap()) {
     btSend("Loaded base map from memory.");
-    ledBlink(2);  // 2 мигания = карта загружена
+    // Мигание LED - 2 раза
+    for (int i = 0; i < 2; i++) {
+      digitalWrite(LED_PIN, HIGH);
+      delay(200);
+      digitalWrite(LED_PIN, LOW);
+      delay(200);
+    }
   } else {
     btSend("No saved map. Use 'create' command.");
-    ledBlink(1);  // 1 мигание = нет карты
+    // Мигание LED - 1 раз
+    digitalWrite(LED_PIN, HIGH);
+    delay(200);
+    digitalWrite(LED_PIN, LOW);
   }
   
   btSend("Ready. Commands: create, scan, sendmap, clearmap, save, help");
@@ -64,11 +77,11 @@ void setup() {
 void loop() {
   // 1. Обработка кнопки - запуск сканирования
   if (buttonWasPressed()) {
-    ledSet(true);
+    digitalWrite(LED_PIN, HIGH);
     btSend("Button pressed - scanning...");
     createBaseMap();
     btSend("Scan complete!");
-    ledSet(false);
+    digitalWrite(LED_PIN, LOW);
   }
   
   // 2. Обработка Bluetooth команд
@@ -78,11 +91,11 @@ void loop() {
     cmd.toLowerCase();  // Регистронезависимость
     
     if (cmd == "create" || cmd == "scan") {
-      ledSet(true);
+      digitalWrite(LED_PIN, HIGH);
       btSend("Creating base map...");
       createBaseMap();
       btSend("Base map created!");
-      ledSet(false);
+      digitalWrite(LED_PIN, LOW);
       
     } else if (cmd == "sendmap") {
       btSend("Sending map data...");
@@ -94,19 +107,17 @@ void loop() {
       btSend("Map cleared!");
       
     } else if (cmd == "save") {
-      if (saveBaseMap()) {
-        btSend("Map saved to memory!");
-      } else {
-        btSend("Save failed!");
-      }
+      // Убрана проверка if() - функция возвращает void
+      saveBaseMap();
+      btSend("Map saved to memory!");
       
     } else if (cmd == "compare") {
       if (isBaseMapCreated()) {
-        ledSet(true);
+        digitalWrite(LED_PIN, HIGH);
         btSend("Comparing with base map...");
         bool found = scanAndCompare();
         btSend(found ? "Changes detected!" : "No changes.");
-        ledSet(false);
+        digitalWrite(LED_PIN, LOW);
       } else {
         btSend("Error: No base map! Use 'create' first.");
       }
