@@ -16,19 +16,23 @@ void buttonInit(uint8_t pin) {
 
 bool buttonWasPressed() {
   if (BUTTON_PIN == 255) return false;
+  
   bool reading = digitalRead(BUTTON_PIN);
+  
   if (reading != lastState) {
     lastDebounceTime = millis();
   }
+  
   if ((millis() - lastDebounceTime) > debounceDelay) {
     if (reading != lastStableState) {
       lastStableState = reading;
       if (lastStableState == LOW) {
         lastState = reading;
-        return true; // новое нажатие (active LOW)
+        return true;
       }
     }
   }
+  
   lastState = reading;
   return false;
 }
