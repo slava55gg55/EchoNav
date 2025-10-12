@@ -1,27 +1,19 @@
 #include "bluetooth_control.h"
-#include <HardwareSerial.h>
 
-static HardwareSerial *BTSerial = nullptr;
+#define BT_SERIAL Serial // Если HC-05 подключён к Serial
 
-void bluetoothInit(int rxPin, int txPin, uint32_t baud) {
-  BTSerial = &Serial2;
-  BTSerial->begin(baud, SERIAL_8N1, rxPin, txPin);
-  Serial.println("Bluetooth inited");
-  BTSerial->println("BT: ready");
+void bluetooth_init() {
+    BT_SERIAL.begin(9600);
 }
 
-bool btAvailable() {
-  if (!BTSerial) return false;
-  return BTSerial->available();
+void bluetooth_send(String msg) {
+    BT_SERIAL.println(msg);
 }
 
-String btReadLine() {
-  if (!BTSerial) return String();
-  return BTSerial->readStringUntil('\n');
+bool bluetooth_available() {
+    return BT_SERIAL.available();
 }
 
-void btSend(const String &s) {
-  if (!BTSerial) return;
-  BTSerial->println(s);
-  Serial.println("BT-> " + s);
+char bluetooth_read() {
+    return BT_SERIAL.read();
 }
