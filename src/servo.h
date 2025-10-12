@@ -1,6 +1,11 @@
-#pragma once
+#ifndef SERVO_H
+#define SERVO_H
+
 #include <Arduino.h>
 
-void servoInit(uint8_t pin);
-void setServoAngle(uint8_t angle);
-void sweepSlow(uint8_t startAngle, uint8_t endAngle, uint32_t durationMs, uint16_t stepMs = 20);
+void servo_init();
+void servo_move(int angle);
+void servo_sweep_step(int from, int to, int step);
+int servo_get_angle();
+
+#endif
