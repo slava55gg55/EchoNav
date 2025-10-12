@@ -1,7 +1,11 @@
-#pragma once
+#ifndef BLUETOOTH_CONTROL_H
+#define BLUETOOTH_CONTROL_H
+
 #include <Arduino.h>
 
-void bluetoothInit(int rxPin, int txPin, uint32_t baud = 9600);
-bool btAvailable();
-String btReadLine();
-void btSend(const String &s);
+void bluetooth_init();
+void bluetooth_send(String msg);
+bool bluetooth_available();
+char bluetooth_read();
+
+#endif
