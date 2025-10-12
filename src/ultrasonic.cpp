@@ -1,30 +1,21 @@
 #include "ultrasonic.h"
 
-static uint8_t TRIG_PIN = 255;
-static uint8_t ECHO_PIN = 255;
+#define TRIG_PIN 6
+#define ECHO_PIN 7
 
-void ultrasonicInit(uint8_t trigPin, uint8_t echoPin) {
-  TRIG_PIN = trigPin;
-  ECHO_PIN = echoPin;
-  pinMode(TRIG_PIN, OUTPUT);
-  pinMode(ECHO_PIN, INPUT);
-  digitalWrite(TRIG_PIN, LOW);
+void ultrasonic_init() {
+    pinMode(TRIG_PIN, OUTPUT);
+    pinMode(ECHO_PIN, INPUT);
 }
 
-long ultrasonicScan() {
-  if (TRIG_PIN == 255 || ECHO_PIN == 255) return 400;
-  
-  digitalWrite(TRIG_PIN, LOW);
-  delayMicroseconds(2);
-  digitalWrite(TRIG_PIN, HIGH);
-  delayMicroseconds(10);
-  digitalWrite(TRIG_PIN, LOW);
-  
-  long duration = pulseIn(ECHO_PIN, HIGH, 30000); // timeout 30ms
-  long distance = (duration > 0) ? (duration * 0.034 / 2) : 400;
-  
-  // Фильтр шума
-  if (distance < 2 || distance > 400) distance = 400;
-  
-  return distance;
+float ultrasonic_scan() {
+    digitalWrite(TRIG_PIN, LOW);
+    delayMicroseconds(2);
+    digitalWrite(TRIG_PIN, HIGH);
+    delayMicroseconds(10);
+    digitalWrite(TRIG_PIN, LOW);
+
+    long duration = pulseIn(ECHO_PIN, HIGH, 30000); // ожидание до 30мс
+    float distance = duration * 0.0343 / 2; // см
+    return distance;
 }
