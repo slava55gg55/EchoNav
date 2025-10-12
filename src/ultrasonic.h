@@ -1,5 +1,9 @@
-#pragma once
+#ifndef ULTRASONIC_H
+#define ULTRASONIC_H
+
 #include <Arduino.h>
 
-void ultrasonicInit(uint8_t trigPin, uint8_t echoPin);
-long ultrasonicScan();
+void ultrasonic_init();
+float ultrasonic_scan();
+
+#endif
