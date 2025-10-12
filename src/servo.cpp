@@ -1,43 +1,32 @@
 #include "servo.h"
 
-static const int PWM_CHANNEL = 0;
-static const int PWM_FREQ = 50;
-static const int PWM_RESOLUTION = 16;
-static const uint32_t PERIOD_US = 20000;
-static uint8_t servoPinGlobal = 255;
-static const uint16_t PULSE_MIN_US = 500;
-static const uint16_t PULSE_MAX_US = 2500;
+#define SERVO_PIN 9
 
-void servoInit(uint8_t pin) {
-  servoPinGlobal = pin;
-  ledcSetup(PWM_CHANNEL, PWM_FREQ, PWM_RESOLUTION);
-  ledcAttachPin(servoPinGlobal, PWM_CHANNEL);
-  setServoAngle(0);
+int currentAngle = 90;
+
+void servo_init() {
+    pinMode(SERVO_PIN, OUTPUT);
+    servo_move(90);
 }
 
-static void writeAngleToPwm(uint8_t angle) {
-  if (servoPinGlobal == 255) return;
-  uint32_t pulse_us = (uint32_t)map(angle, 0, 180, PULSE_MIN_US, PULSE_MAX_US);
-  uint32_t maxDuty = (1u << PWM_RESOLUTION) - 1u;
-  uint32_t duty = (uint32_t)((uint64_t)pulse_us * maxDuty / PERIOD_US);
-  ledcWrite(PWM_CHANNEL, duty);
+void servo_move(int angle) {
+    angle = constrain(angle, 0, 180);
+    int pulse = map(angle, 0, 180, 500, 2500); // ширина импульса (без Servo.h)
+    digitalWrite(SERVO_PIN, HIGH);
+    delayMicroseconds(pulse);
+    digitalWrite(SERVO_PIN, LOW);
+    delay(20);
+    currentAngle = angle;
 }
 
-void setServoAngle(uint8_t angle) {
-  if (angle > 180) angle = 180;
-  writeAngleToPwm(angle);
+void servo_sweep_step(int from, int to, int step) {
+    if (from < to) {
+        for (int i = from; i <= to; i += step) servo_move(i);
+    } else {
+        for (int i = from; i >= to; i -= step) servo_move(i);
+    }
 }
 
-void sweepSlow(uint8_t startAngle, uint8_t endAngle, uint32_t durationMs, uint16_t stepMs) {
-  if (stepMs == 0) stepMs = 20;
-  uint32_t steps = durationMs / stepMs;
-  if (steps == 0) steps = 1;
-  
-  for (uint32_t i = 0; i <= steps; ++i) {
-    float t = (float)i / (float)steps;
-    float angleF = startAngle + (endAngle - startAngle) * t;
-    uint8_t angle = (uint8_t)round(angleF);
-    setServoAngle(angle);
-    delay(stepMs);
-  }
+int servo_get_angle() {
+    return currentAngle;
 }
