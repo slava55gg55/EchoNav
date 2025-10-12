@@ -1,5 +1,9 @@
-#pragma once
+#ifndef BUTTON_CONTROL_H
+#define BUTTON_CONTROL_H
+
 #include <Arduino.h>
 
-void buttonInit(uint8_t pin);
-bool buttonWasPressed();
+void button_init();
+bool button_pressed();
+
+#endif
